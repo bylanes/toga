@@ -6,7 +6,7 @@ on:
       revision:
         description: Toga revision containing the Salut WinUI backend
         required: true
-        default: winui3-backend
+        default: fix/winui3-current-toga
       version:
         description: Exact PEP 440 version shared by all five wheel files
         required: true
