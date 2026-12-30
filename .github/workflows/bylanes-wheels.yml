@@ -1,16 +1,16 @@
-name: Publish Salut WinUI wheels
+name: Publish Bylanes WinUI wheels
 
 on:
   workflow_dispatch:
     inputs:
       revision:
-        description: Toga revision containing the Salut WinUI backend
+        description: Toga revision containing the Bylanes WinUI backend
         required: true
         default: fix/winui3-current-toga
       version:
         description: Exact PEP 440 version shared by all five wheel files
         required: true
-        default: 0.5.7.dev0+salut.35f731099.1
+        default: 0.6.0.dev0+bylanes.662d8bc9e
       publish:
         description: Publish the verified wheels as a public Toga release
         required: true
@@ -20,13 +20,13 @@ on:
 permissions: {}
 
 concurrency:
-  group: salut-winui-wheels-${{ inputs.version }}
+  group: bylanes-winui-wheels-${{ inputs.version }}
   cancel-in-progress: false
 
 env:
   SETUPTOOLS_SCM_PRETEND_VERSION: ${{ inputs.version }}
-  SALUT_TOGA_REVISION: ${{ inputs.revision }}
-  SALUT_TOGA_VERSION: ${{ inputs.version }}
+  BYLANES_TOGA_REVISION: ${{ inputs.revision }}
+  BYLANES_TOGA_VERSION: ${{ inputs.version }}
 
 jobs:
   build-shared:
@@ -57,7 +57,7 @@ jobs:
           import pathlib
           import zipfile
 
-          version = os.environ["SALUT_TOGA_VERSION"]
+          version = os.environ["BYLANES_TOGA_VERSION"]
           wheels = sorted(pathlib.Path("dist").glob("*.whl"))
           expected = {
               f"toga_dummy-{version}-py3-none-any.whl",
@@ -88,7 +88,7 @@ jobs:
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Salut-Toga-shared
+          name: Bylanes-Toga-shared
           path: dist/*.whl
           if-no-files-found: error
 
@@ -106,8 +106,8 @@ jobs:
           - platform-tag: win_arm64
             runtime: win-arm64
     env:
-      SALUT_PLATFORM_TAG: ${{ matrix.platform-tag }}
-      SALUT_WEBVIEW_RUNTIME: ${{ matrix.runtime }}
+      BYLANES_PLATFORM_TAG: ${{ matrix.platform-tag }}
+      BYLANES_WEBVIEW_RUNTIME: ${{ matrix.runtime }}
     steps:
       - name: Check out the WinUI revision
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -129,14 +129,14 @@ jobs:
 
           package = pathlib.Path("winui3")
           runtimes = package / "src/toga_winui3/libs/WebView2/runtimes"
-          keep_runtime = os.environ["SALUT_WEBVIEW_RUNTIME"]
+          keep_runtime = os.environ["BYLANES_WEBVIEW_RUNTIME"]
           for runtime in runtimes.iterdir():
               if runtime.name != keep_runtime:
                   shutil.rmtree(runtime)
           with package.joinpath("pyproject.toml").open("a") as stream:
               stream.write(
                   "\n[tool.distutils.bdist_wheel]\n"
-                  f"plat-name = \"{os.environ['SALUT_PLATFORM_TAG']}\"\n"
+                  f"plat-name = \"{os.environ['BYLANES_PLATFORM_TAG']}\"\n"
               )
           PY
 
@@ -151,9 +151,9 @@ jobs:
           import pathlib
           import zipfile
 
-          version = os.environ["SALUT_TOGA_VERSION"]
-          platform_tag = os.environ["SALUT_PLATFORM_TAG"]
-          runtime = os.environ["SALUT_WEBVIEW_RUNTIME"]
+          version = os.environ["BYLANES_TOGA_VERSION"]
+          platform_tag = os.environ["BYLANES_PLATFORM_TAG"]
+          runtime = os.environ["BYLANES_WEBVIEW_RUNTIME"]
           wheels = list(pathlib.Path("dist").glob("*.whl"))
           assert len(wheels) == 1
           wheel = wheels[0]
@@ -177,12 +177,12 @@ jobs:
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Salut-Toga-${{ matrix.platform-tag }}
+          name: Bylanes-Toga-${{ matrix.platform-tag }}
           path: dist/*.whl
           if-no-files-found: error
 
   publish:
-    name: Publish Salut Toga release
+    name: Publish Bylanes Toga release
     if: inputs.publish
     needs: [build-shared, build-winui3]
     runs-on: ubuntu-latest
@@ -193,13 +193,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: Salut-Toga-*
+          pattern: Bylanes-Toga-*
           merge-multiple: true
           path: dist
 
       - name: Require an unpublished release
         run: |
-          tag="salut-winui3-v${SALUT_TOGA_VERSION}"
+          tag="bylanes-winui3-v${BYLANES_TOGA_VERSION}"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $tag already exists; refusing to replace it" >&2
             exit 1
@@ -207,10 +207,10 @@ jobs:
 
       - name: Create the public wheel release
         run: |
-          tag="salut-winui3-v${SALUT_TOGA_VERSION}"
+          tag="bylanes-winui3-v${BYLANES_TOGA_VERSION}"
           gh release create "$tag" dist/*.whl \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$SALUT_TOGA_REVISION" \
-            --title "Salut Toga ${SALUT_TOGA_VERSION}" \
-            --notes "WinUI 3 and matching test-backend wheels built for Salut from ${SALUT_TOGA_REVISION}." \
+            --target "$BYLANES_TOGA_REVISION" \
+            --title "Bylanes Toga ${BYLANES_TOGA_VERSION}" \
+            --notes "WinUI 3 and matching test-backend wheels built for Bylanes from ${BYLANES_TOGA_REVISION}." \
             --prerelease
