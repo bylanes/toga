@@ -1,4 +1,4 @@
-import platform
+import sysconfig
 from ctypes import WinDLL
 from pathlib import Path
 from weakref import ref
@@ -15,11 +15,12 @@ _WEBVIEW2_LIBRARIES = []
 
 def _load_webview2_libraries():
     if not _WEBVIEW2_LIBRARIES:
+        # Match this Python, not the computer: x64 apps also run on Arm.
         runtime_architecture, win32more_architecture = {
-            "AMD64": ("win-x64", "x64"),
-            "ARM64": ("win-arm64", "arm64"),
-            "X86": ("win-x86", "x86"),
-        }[platform.machine().upper()]
+            "win-amd64": ("win-x64", "x64"),
+            "win-arm64": ("win-arm64", "arm64"),
+            "win32": ("win-x86", "x86"),
+        }[sysconfig.get_platform()]
         loader_path = (
             Path(__file__).parent.parent
             / "libs"

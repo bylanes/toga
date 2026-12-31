@@ -17,19 +17,24 @@ from win32more.Windows.Win32.UI.Input.KeyboardAndMouse import (
     KEYBDINPUT,
     KEYEVENTF_KEYUP,
     VK_CONTROL,
+    VK_DOWN,
     VK_LWIN,
     VK_MENU,
+    VK_RETURN,
     VK_SHIFT,
     SendInput,
 )
 from win32more.Windows.Win32.UI.WindowsAndMessaging import (
     MF_BYPOSITION,
     MF_SEPARATOR,
+    WM_CONTEXTMENU,
+    WM_KEYDOWN,
     GetMenuItemCount,
     GetMenuState,
     GetMenuStringW,
     GetSubMenu,
     PostMessageW,
+    SendMessageW,
 )
 
 from toga.command import Separator
@@ -331,22 +336,22 @@ class AppProbe(BaseProbe, DialogsMixin):
     def native_status_menu_items(self, status_icon):
         return self._native_status_menu_items(status_icon._impl._menu)
 
-    def activate_status_icon_button(self, item_id):
-        status_icon = self.app.status_icons[item_id]._impl
-        PostMessageW(
-            status_icon._hwnd,
-            WM_STATUS_ICON,
-            status_icon._id,
-            Shell.NIN_SELECT,
+    def _send_status_event(self, status_icon, event):
+        SendMessageW(
+            status_icon._hwnd, WM_STATUS_ICON, 0, status_icon._id << 16 | event
         )
+
+    def activate_status_icon_button(self, item_id):
+        self._send_status_event(self.app.status_icons[item_id]._impl, Shell.NIN_SELECT)
 
     def simulate_status_icon_taskbar_restart(self, status_icon):
         status_icon._impl._simulate_taskbar_restart()
 
     def activate_status_menu_item(self, item_id, title):
-        for item in self.app.status_icons[item_id]._impl.menu:
-            if item["text"] == title:
-                item["command"].action()
-                return
-
-        raise AssertionError(f"No status menu item named {title!r}")
+        status_icon = self.app.status_icons[item_id]._impl
+        items = self._native_status_menu_items(status_icon._menu)
+        # The menu takes its keys from the queue. The arrow keys skip separators.
+        for _ in range([item for item in items if item != "---"].index(title) + 1):
+            PostMessageW(status_icon._hwnd, WM_KEYDOWN, VK_DOWN, 0)
+        PostMessageW(status_icon._hwnd, WM_KEYDOWN, VK_RETURN, 0)
+        self._send_status_event(status_icon, WM_CONTEXTMENU)

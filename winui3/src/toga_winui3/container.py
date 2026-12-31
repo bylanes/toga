@@ -124,6 +124,7 @@ class Container:
         self.native.HorizontalAlignment = HorizontalAlignment.Stretch
         self.native.VerticalAlignment = VerticalAlignment.Stretch
         self.native.SizeChanged += self.native_event_size_changed
+        self.native.Loaded += self.native_event_loaded
 
         self._content = None
         self.widgets = ContainerWidgets(self)
@@ -193,6 +194,13 @@ class Container:
     ####################################################################################
     # Container refreshing
     ####################################################################################
+
+    def native_event_loaded(self, sender, args):
+        """Repeat the measurements that came too early."""
+        with self.staging_area.batch():
+            for widget in self.widgets._widgets:
+                if widget._constraints:
+                    widget._constraints.ensure()
 
     def native_event_size_changed(self, sender, args):
         if self.content is not None:

@@ -2,6 +2,7 @@ from math import isfinite
 from weakref import ref
 
 from travertino.size import at_least
+from win32more.Microsoft.UI.Xaml.Automation import AutomationProperties
 from win32more.Microsoft.UI.Xaml.Controls import (
     Canvas,
     ImageIconSource,
@@ -82,11 +83,11 @@ class OptionContainer(Widget):
         container.content = widget
 
         tab = TabViewItem()
-        tab.Header = self._create_header(text)
         tab.Content = panel
         tab.IsClosable = False
 
         self.tabs.insert(index, tab)
+        self.set_option_text(index, text)
         self.containers.insert(index, container)
         self.icons.insert(index, None)
         self.native.TabItems.InsertAt(index, tab)
@@ -114,6 +115,8 @@ class OptionContainer(Widget):
 
     def set_option_text(self, index, value):
         self.tabs[index].Header = self._create_header(value)
+        # The header is an element, so screen readers don't find a name in it.
+        AutomationProperties.SetName(self.tabs[index], value)
 
     def get_option_text(self, index):
         return self.tabs[index].Header.as_(TextBlock).Text

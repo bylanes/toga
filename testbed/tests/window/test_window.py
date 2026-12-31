@@ -452,6 +452,27 @@ else:
         finally:
             window_with_content.close()
 
+    async def test_content_added_before_showing(app):
+        """A window opens at its own size, with its widgets at theirs."""
+        content = toga.Box()
+        window = toga.Window(size=(300, 200), content=content)
+        probe = window_probe(app, window)
+        early = toga.Switch("Switch")
+        content.add(early)
+
+        window.show()
+        await probe.wait_for_window("Window with a switch has been shown")
+        assert_size_equal(window, approx((300, 200), abs=2))
+        early_width = early.layout.content_width
+
+        late = toga.Switch("Switch")
+        content.add(late)
+        await probe.redraw("A second switch has been added")
+        assert 0 < early_width == late.layout.content_width
+
+        window.close()
+        await probe.wait_for_window("Window has been closed")
+
     async def test_secondary_window_cleanup(app_probe):
         """Memory for windows is cleaned up when windows are deleted."""
         # Create and show a window with content. We can't use the second_window fixture

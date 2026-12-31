@@ -20,6 +20,8 @@ class Switch(Widget):
 
         self.native_label = TextBlock()
         self.native_label.VerticalAlignment = VerticalAlignment.Center
+        # A large font makes the switch taller. Equal space keeps the text centered.
+        self.native_label.Padding = ThicknessHelper.FromLengths(0, 4, 0, 4)
         self.native.Children.Append(self.native_label)
 
         self.native_toggle = ToggleSwitch()
@@ -68,7 +70,6 @@ class Switch(Widget):
     def set_font(self, font):
         self._font = font
         self._apply_font(self.native_label)
-        self.native_label.MinHeight = font._impl.native_size + 18
 
         self._constraints.invalidate()
         if self._container:
@@ -85,7 +86,6 @@ class Switch(Widget):
         )
         if hasattr(self, "_font"):
             self._apply_font(self.native_label)
-            self.native_label.MinHeight = self._font._impl.native_size + 18
 
     def get_value(self):
         return bool(self.native_toggle.IsOn)
