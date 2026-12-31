@@ -5,6 +5,8 @@ from win32more.Windows.Win32.Foundation import POINT, RECT
 from win32more.Windows.Win32.System.LibraryLoader import GetModuleHandleW
 from win32more.Windows.Win32.UI import Shell
 from win32more.Windows.Win32.UI.WindowsAndMessaging import (
+    MF_ENABLED,
+    MF_GRAYED,
     MF_POPUP,
     MF_SEPARATOR,
     MF_STRING,
@@ -12,9 +14,7 @@ from win32more.Windows.Win32.UI.WindowsAndMessaging import (
     TPM_RETURNCMD,
     TPM_RIGHTBUTTON,
     WM_CONTEXTMENU,
-    WM_LBUTTONUP,
     WM_NULL,
-    WM_RBUTTONUP,
     WM_USER,
     WNDCLASSW,
     WNDPROC,
@@ -24,6 +24,7 @@ from win32more.Windows.Win32.UI.WindowsAndMessaging import (
     DefWindowProcW,
     DestroyMenu,
     DestroyWindow,
+    EnableMenuItem,
     GetCursorPos,
     PostMessageW,
     RegisterClassW,
@@ -161,10 +162,12 @@ class StatusIcon:
         Shell.Shell_NotifyIconW(Shell.NIM_DELETE, byref(self._notify_data))
         PostMessageW(self._hwnd, WM_TASKBAR_CREATED, 0, 0)
 
-    def _handle_status_message(self, message):
-        if message in {WM_LBUTTONUP, Shell.NIN_SELECT, NIN_KEYSELECT}:
+    def _handle_status_message(self, lparam):
+        # In NOTIFYICON_VERSION_4, the high word of lparam holds the icon ID.
+        event = lparam & 0xFFFF
+        if event in {Shell.NIN_SELECT, NIN_KEYSELECT}:
             self.winui_click()
-        elif message in {WM_RBUTTONUP, WM_CONTEXTMENU}:
+        elif event == WM_CONTEXTMENU:
             self.show_menu()
 
     def _destroy_menu(self):
@@ -182,8 +185,15 @@ class StatusIcon:
         if not self._menu:
             return
 
+        for command_id, command in self._menu_commands.items():
+            state = MF_ENABLED if command.enabled else MF_GRAYED
+            EnableMenuItem(self._menu, command_id, state)
+
         point = POINT()
-        GetCursorPos(byref(point))
+        if rect := self.native_icon_rect():
+            point.x, point.y = rect.left, rect.top
+        else:
+            GetCursorPos(byref(point))
         SetForegroundWindow(self._hwnd)
         command_id = TrackPopupMenu(
             self._menu,

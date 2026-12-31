@@ -188,8 +188,8 @@ class WebView(WebView2Widget):
         self.run_after_initialization(lambda: asyncio.create_task(get_cookies()))
         return result
 
-    def evaluate_javascript(self, javascript, on_result=None):
-        result = JavaScriptResult(on_result)
+    def evaluate_javascript(self, javascript):
+        result = JavaScriptResult()
 
         async def evaluate():
             try:

@@ -3,11 +3,14 @@ import sys
 from decimal import InvalidOperation
 
 from travertino.size import at_least
+from win32more.Microsoft.UI.Xaml import FrameworkElement
 from win32more.Microsoft.UI.Xaml.Controls import (
     NumberBox,
     NumberBoxSpinButtonPlacementMode,
     NumberBoxValidationMode,
+    TextBox,
 )
+from win32more.Microsoft.UI.Xaml.Media import VisualTreeHelper
 
 from toga.handlers import WeakrefCallable
 from toga.widgets.numberinput import _clean_decimal
@@ -20,13 +23,20 @@ class NumberInput(Widget):
         self.native = NumberBox()
         self.native.MinWidth = 0
         self.native.AllowFocusOnInteraction = True
-        self.native.IsTabStop = True
         self.native.SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline
         self.native.ValidationMode = NumberBoxValidationMode.Disabled
         self.native.ValueChanged += WeakrefCallable(self.native_event_value_changed)
         self._text = ""
         self._readonly = False
         self._send_notifications = True
+
+    @property
+    def _focus_target(self):
+        # The text field in the template takes the focus.
+        if not VisualTreeHelper.GetChildrenCount(self.native):
+            return self.native
+        template = VisualTreeHelper.GetChild(self.native, 0).as_(FrameworkElement)
+        return template.FindName("InputBox").as_(TextBox)
 
     def native_event_value_changed(self, sender, args):
         if self._send_notifications:

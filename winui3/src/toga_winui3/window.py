@@ -371,6 +371,9 @@ class Window:
         min_width = self.interface.content.layout.min_width
         min_height = self.interface.content.layout.min_height
         size = self.get_size()
+        if not container.width:
+            # Not laid out yet, so the size of the window frame isn't known.
+            return
         extra_width = max(0, size.width - container.width)
         extra_height = max(0, size.height - container.height)
 

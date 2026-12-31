@@ -99,7 +99,9 @@ class WidgetStager:
         desired_size = self._widget_copy.measure_unconstrained()
         self.width = desired_size.Width
         self.height = desired_size.Height
-        self.valid = True
+        # Before the container is loaded, a widget can lack its template and measure
+        # too small.
+        self.valid = self._widget.container.native.IsLoaded
 
         self._widget.rehint()
         self._widget.container.staging_area.remove(self._widget_copy)

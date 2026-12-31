@@ -1,4 +1,5 @@
-from win32more.Microsoft.UI.Xaml.Controls import ImageIconSource, TabView
+from win32more.Microsoft.UI.Xaml.Automation import AutomationProperties
+from win32more.Microsoft.UI.Xaml.Controls import ImageIconSource, TabView, TextBlock
 from win32more.Microsoft.UI.Xaml.Media.Imaging import BitmapImage
 
 from .base import SimpleProbe
@@ -21,6 +22,8 @@ class OptionContainerProbe(SimpleProbe):
 
     async def wait_for_tab(self, message):
         await self.redraw(message)
+        for tab in self.impl.tabs:
+            assert AutomationProperties.GetName(tab) == tab.Header.as_(TextBlock).Text
 
     def assert_tab_icon(self, index, expected):
         actual = self.impl.get_option_icon(index)
