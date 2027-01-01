@@ -25,10 +25,13 @@ from win32more.Windows.Win32.UI.Input.KeyboardAndMouse import (
     SendInput,
 )
 from win32more.Windows.Win32.UI.WindowsAndMessaging import (
+    ENDSESSION_CLOSEAPP,
     MF_BYPOSITION,
     MF_SEPARATOR,
     WM_CONTEXTMENU,
+    WM_ENDSESSION,
     WM_KEYDOWN,
+    WM_QUERYENDSESSION,
     GetMenuItemCount,
     GetMenuState,
     GetMenuStringW,
@@ -343,6 +346,13 @@ class AppProbe(BaseProbe, DialogsMixin):
 
     def activate_status_icon_button(self, item_id):
         self._send_status_event(self.app.status_icons[item_id]._impl, Shell.NIN_SELECT)
+
+    def simulate_session_end(self, ending):
+        hwnds = [status_icon._impl._hwnd for status_icon in self.app.status_icons]
+        for hwnd in hwnds:
+            assert SendMessageW(hwnd, WM_QUERYENDSESSION, 0, ENDSESSION_CLOSEAPP)
+        for hwnd in hwnds:
+            SendMessageW(hwnd, WM_ENDSESSION, ending, ENDSESSION_CLOSEAPP)
 
     def simulate_status_icon_taskbar_restart(self, status_icon):
         status_icon._impl._simulate_taskbar_restart()

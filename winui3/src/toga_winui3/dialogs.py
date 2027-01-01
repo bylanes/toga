@@ -233,6 +233,7 @@ class FileDialog(BaseDialog):
         )
         if hasattr(self.native, "ViewMode"):
             self.native.ViewMode = PickerViewMode.List
+        self.native.Title = self.title
         return self.native
 
     def _file_type(self, file_type):
