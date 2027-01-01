@@ -14,7 +14,9 @@ from win32more.Windows.Win32.UI.WindowsAndMessaging import (
     TPM_RETURNCMD,
     TPM_RIGHTBUTTON,
     WM_CONTEXTMENU,
+    WM_ENDSESSION,
     WM_NULL,
+    WM_QUERYENDSESSION,
     WM_USER,
     WNDCLASSW,
     WNDPROC,
@@ -45,6 +47,8 @@ _MENU_IDS = count(1000)
 
 
 class StatusIcon:
+    _session_ending = False
+
     def __init__(self, interface):
         self.interface = interface
         self.native = None
@@ -105,6 +109,15 @@ class StatusIcon:
                 return 0
             elif msg == WM_TASKBAR_CREATED:
                 self._restore_after_taskbar_created()
+                return 0
+            elif msg == WM_QUERYENDSESSION:
+                StatusIcon._session_ending = False
+            elif msg == WM_ENDSESSION and wparam:
+                # Setup closes an app without windows through this message. Every
+                # status icon gets it, but the app must only exit once.
+                if not StatusIcon._session_ending:
+                    StatusIcon._session_ending = True
+                    toga.App.app.request_exit()
                 return 0
             return DefWindowProcW(hwnd, msg, wparam, lparam)
 

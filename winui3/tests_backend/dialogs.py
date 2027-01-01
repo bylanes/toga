@@ -66,6 +66,7 @@ class DialogsMixin:
     def _assert_save_file_dialog_native(self, dialog):
         native = dialog._impl.native
         assert isinstance(native, FileSavePicker)
+        assert native.Title == dialog._impl.title
         assert native.SuggestedFileName == dialog._impl.filename
         assert native.SuggestedStartLocation == self._expected_location(dialog)
 
@@ -104,6 +105,7 @@ class DialogsMixin:
     def _assert_open_file_dialog_native(self, dialog):
         native = dialog._impl.native
         assert isinstance(native, FileOpenPicker)
+        assert native.Title == dialog._impl.title
         assert native.SuggestedStartLocation == self._expected_location(dialog)
         assert native.ViewMode == PickerViewMode.List
 
@@ -122,6 +124,7 @@ class DialogsMixin:
     def _assert_select_folder_dialog_native(self, dialog):
         native = dialog._impl.native
         assert isinstance(native, FolderPicker)
+        assert native.Title == dialog._impl.title
         assert native.SuggestedStartLocation == self._expected_location(dialog)
         assert native.ViewMode == PickerViewMode.List
 

@@ -208,3 +208,19 @@ async def test_activate_status_menu_item(app, app_probe):
     await app_probe.redraw("Pressed menu status item")
 
     app.cmd_action.assert_called_once_with(app.status_cmd5)
+
+
+async def test_session_end(monkeypatch, app, app_probe):
+    """The app exits when Windows ends its session while no window is open."""
+    if not hasattr(app_probe, "simulate_session_end"):
+        return
+
+    request_exit = Mock()
+    monkeypatch.setattr(toga.App, "request_exit", request_exit)
+
+    app_probe.simulate_session_end(False)
+    request_exit.assert_not_called()
+
+    for count in 1, 2:
+        app_probe.simulate_session_end(True)
+        assert request_exit.call_count == count
